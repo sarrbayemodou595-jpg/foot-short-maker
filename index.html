@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Foot Short Maker</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 520px; margin: 32px auto; padding: 0 16px; }
+    h1 { font-size: 1.4rem; }
+    label { display: block; margin-top: 12px; font-weight: 600; }
+    textarea, input { width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; margin-top: 6px; }
+    textarea { height: 120px; }
+    button { width: 100%; margin-top: 14px; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
+    #status { margin-top: 14px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Foot Short Maker</h1>
+
+  <label for="serverUrl">URL du serveur de rendu</label>
+  <input id="serverUrl" type="url" placeholder="https://ton-serveur.example.com" />
+
+  <label for="texte">Texte de la voix off</label>
+  <textarea id="texte" placeholder="Ex : Ils ont dû le pousser pour l'arrêter..."></textarea>
+
+  <button id="btn">Générer le Short</button>
+  <p id="status"></p>
+
+  <script>
+    const serverInput = document.getElementById("serverUrl");
+    const status = document.getElementById("status");
+    serverInput.value = localStorage.getItem("short_server_url") || "";
+
+    document.getElementById("btn").addEventListener("click", async () => {
+      const baseUrl = serverInput.value.trim().replace(/\/+$/, "");
+      const texte_voix = document.getElementById("texte").value.trim();
+
+      if (!baseUrl || !texte_voix) {
+        status.textContent = "Renseigne l'URL du serveur et le texte.";
+        return;
+      }
+
+      localStorage.setItem("short_server_url", baseUrl);
+      status.textContent = "Génération en cours...";
+
+      try {
+        const res = await fetch(`${baseUrl}/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ texte_voix }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || res.status);
+
+        const dl = data.download_url.startsWith("http")
+          ? data.download_url
+          : `${baseUrl}${data.download_url}`;
+        status.innerHTML = `Prêt ! <a href="${dl}" target="_blank">Télécharger short_final.mp4</a>`;
+      } catch (err) {
+        status.textContent = "Erreur : " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
