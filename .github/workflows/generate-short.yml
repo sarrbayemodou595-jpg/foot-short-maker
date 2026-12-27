@@ -1,0 +1,41 @@
+name: Generate Foot Short
+
+on:
+  workflow_dispatch:
+    inputs:
+      texte_voix:
+        description: "Texte de la voix off"
+        required: true
+        default: "Ils ont dû le pousser pour l'arrêter."
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg & deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q gTTS openai-whisper
+
+      - name: Generate voice & test clip if missing
+        run: |
+          python -c "from gtts import gTTS; gTTS('''${{ inputs.texte_voix }}''', lang='fr').save('voix.mp3')"
+          if [ ! -f match.mp4 ]; then
+            ffmpeg -y -f lavfi -i color=c=green:s=1280x720:d=8 -f lavfi -i anullsrc=r=44100:cl=mono -t 8 -c:v libx264 -c:a aac match.mp4
+          fi
+
+      - name: Run montage
+        run: python montage.py
+
+      - name: Upload short_final.mp4
+        uses: actions/upload-artifact@v4
+        with:
+          name: foot-short
+          path: short_final.mp4
